@@ -183,16 +183,14 @@ impl DeviceViewModel {
 
         let soundpads_idx = find_node_index(state, "SOUNDPADS");
 
-        let pads = find_node(state, "SOUNDPADS")
-            .map(|sp| {
-                sp.children
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, n)| n.properties.contains_key("padIdx"))
-                    .map(|(i, n)| PadInfo::from_node_at(n, i))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let pads = find_node(state, "SOUNDPADS").map_or_default(|sp| {
+            sp.children
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| n.properties.contains_key("padIdx"))
+                .map(|(i, n)| PadInfo::from_node_at(n, i))
+                .collect()
+        });
 
         let faders = extract_faders(state, profile);
         let pots = extract_pots(state, profile);
@@ -296,16 +294,14 @@ fn parse_mix_level(raw: &str) -> f64 {
 
 // The firmware always exposes four POT nodes; only the first physical_pots are real knobs.
 fn extract_pots(state: &Structured, profile: &DeviceProfile) -> Vec<u32> {
-    find_node(state, "PHYSICALINTERFACE")
-        .map(|pi| {
-            pi.children
-                .iter()
-                .filter(|c| c.name == "POT")
-                .take(profile.physical_pots)
-                .map(|c| get_u32(c, "potLevel"))
-                .collect()
-        })
-        .unwrap_or_default()
+    find_node(state, "PHYSICALINTERFACE").map_or_default(|pi| {
+        pi.children
+            .iter()
+            .filter(|c| c.name == "POT")
+            .take(profile.physical_pots)
+            .map(|c| get_u32(c, "potLevel"))
+            .collect()
+    })
 }
 
 fn extract_channels(state: &Structured) -> Vec<ChannelInfo> {
@@ -322,35 +318,31 @@ fn extract_channels(state: &Structured) -> Vec<ChannelInfo> {
 }
 
 fn extract_recorder(state: &Structured) -> RecorderState {
-    find_node(state, "RECORDER")
-        .map(|r| RecorderState {
-            state: RecordingStatus::from_u32(get_u32(r, "recordState")),
-            time_ms: get_u32(r, "recordTimeMs"),
-        })
-        .unwrap_or_default()
+    find_node(state, "RECORDER").map_or_default(|r| RecorderState {
+        state: RecordingStatus::from_u32(get_u32(r, "recordState")),
+        time_ms: get_u32(r, "recordTimeMs"),
+    })
 }
 
 fn extract_storage(state: &Structured) -> Vec<StorageInfo> {
-    find_node(state, "SYSTEM")
-        .map(|sys| {
-            sys.children
-                .iter()
-                .filter(|c| c.name == "STORAGEVOLUME")
-                .map(|c| {
-                    let state_str = get_string(c, "storageVolumeState");
-                    let (capacity, free, removable) = parse_storage_state(&state_str);
-                    StorageInfo {
-                        name: get_string(c, "storageVolumeName"),
-                        present: capacity > 0,
-                        removable,
-                        rec_destination: get_bool(c, "storageVolumeRecDestination"),
-                        capacity_bytes: capacity,
-                        free_bytes: free,
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default()
+    find_node(state, "SYSTEM").map_or_default(|sys| {
+        sys.children
+            .iter()
+            .filter(|c| c.name == "STORAGEVOLUME")
+            .map(|c| {
+                let state_str = get_string(c, "storageVolumeState");
+                let (capacity, free, removable) = parse_storage_state(&state_str);
+                StorageInfo {
+                    name: get_string(c, "storageVolumeName"),
+                    present: capacity > 0,
+                    removable,
+                    rec_destination: get_bool(c, "storageVolumeRecDestination"),
+                    capacity_bytes: capacity,
+                    free_bytes: free,
+                }
+            })
+            .collect()
+    })
 }
 
 fn parse_storage_state(state: &str) -> (u64, u64, bool) {
@@ -362,79 +354,69 @@ fn parse_storage_state(state: &str) -> (u64, u64, bool) {
 }
 
 fn extract_show(state: &Structured) -> ShowInfo {
-    find_node(state, "CURRENTSHOW")
-        .map(|s| ShowInfo {
-            name: get_string(s, "currentShowName"),
-            icon: get_u32(s, "currentShowIcon"),
-        })
-        .unwrap_or_default()
+    find_node(state, "CURRENTSHOW").map_or_default(|s| ShowInfo {
+        name: get_string(s, "currentShowName"),
+        icon: get_u32(s, "currentShowIcon"),
+    })
 }
 
 fn extract_system(state: &Structured) -> SystemInfo {
-    let language = find_node(state, "GUI")
-        .map(|g| get_string(g, "lang"))
-        .unwrap_or_default();
-    find_node(state, "SYSTEM")
-        .map(|s| SystemInfo {
-            firmware: get_string(s, "systemFirmwareVersion"),
-            serial: get_string(s, "systemSerialNumber"),
-            name: get_string(s, "systemName"),
-            language,
-            midi_control: get_bool(s, "systemMidiControl"),
-            clock: ClockInfo {
-                format_24h: get_bool(s, "systemDateTime24h"),
-                daylight_savings: get_bool(s, "systemDateTimeDaylightSavings"),
-                on_home: get_bool(s, "systemDateTimeOnHome"),
-                timezone_index: get_u32(s, "systemDateTimezone"),
-            },
-            analytics: AnalyticsInfo {
-                share_anom: get_bool(s, "shareAnom"),
-                share_resource: get_bool(s, "shareResource"),
-            },
-            update: UpdateInfo {
-                checking: get_bool(s, "updateChecking"),
-                available: get_bool(s, "osUpdateAvailable") || get_bool(s, "appUpdateAvailable"),
-                no_internet: get_bool(s, "updateNoInternet"),
-                version: get_string(s, "updateVersion"),
-            },
-        })
-        .unwrap_or_default()
+    let language = find_node(state, "GUI").map_or_default(|g| get_string(g, "lang"));
+    find_node(state, "SYSTEM").map_or_default(|s| SystemInfo {
+        firmware: get_string(s, "systemFirmwareVersion"),
+        serial: get_string(s, "systemSerialNumber"),
+        name: get_string(s, "systemName"),
+        language,
+        midi_control: get_bool(s, "systemMidiControl"),
+        clock: ClockInfo {
+            format_24h: get_bool(s, "systemDateTime24h"),
+            daylight_savings: get_bool(s, "systemDateTimeDaylightSavings"),
+            on_home: get_bool(s, "systemDateTimeOnHome"),
+            timezone_index: get_u32(s, "systemDateTimezone"),
+        },
+        analytics: AnalyticsInfo {
+            share_anom: get_bool(s, "shareAnom"),
+            share_resource: get_bool(s, "shareResource"),
+        },
+        update: UpdateInfo {
+            checking: get_bool(s, "updateChecking"),
+            available: get_bool(s, "osUpdateAvailable") || get_bool(s, "appUpdateAvailable"),
+            no_internet: get_bool(s, "updateNoInternet"),
+            version: get_string(s, "updateVersion"),
+        },
+    })
 }
 
 fn extract_build(state: &Structured) -> BuildInfo {
-    find_node(state, "BUILD")
-        .map(|b| BuildInfo {
-            mixer_version: get_string(b, "buildMixerVersion"),
-            gui_version: get_string(b, "buildGuiVersion"),
-            callme_version: get_string(b, "buildCallMeVersion"),
-        })
-        .unwrap_or_default()
+    find_node(state, "BUILD").map_or_default(|b| BuildInfo {
+        mixer_version: get_string(b, "buildMixerVersion"),
+        gui_version: get_string(b, "buildGuiVersion"),
+        callme_version: get_string(b, "buildCallMeVersion"),
+    })
 }
 
 fn extract_network(state: &Structured) -> NetworkInfo {
-    find_node(state, "NETWORK")
-        .map(|n| NetworkInfo {
-            wired: WiredInfo {
-                connected: get_bool(n, "wiredConnected"),
-                ip_address: get_string(n, "ipAddress"),
-                gateway: get_string(n, "gateway"),
-                subnet_mask: get_string(n, "subnetMask"),
-                primary_dns: get_string(n, "primaryDns"),
-                secondary_dns: get_string(n, "secondaryDns"),
-            },
-            wifi: WifiInfo {
-                enabled: get_bool(n, "wifi"),
-                ssid: get_string(n, "wifiSSID"),
-                ip: get_string(n, "wifiIpAddress"),
-                dhcp: get_bool(n, "wifiDHCP"),
-                static_ip_set: get_bool(n, "staticIpSet"),
-            },
-            bluetooth: BluetoothInfo {
-                visible: get_bool(n, "btVisible"),
-                connected: get_string(n, "btConnectedAddress"),
-            },
-        })
-        .unwrap_or_default()
+    find_node(state, "NETWORK").map_or_default(|n| NetworkInfo {
+        wired: WiredInfo {
+            connected: get_bool(n, "wiredConnected"),
+            ip_address: get_string(n, "ipAddress"),
+            gateway: get_string(n, "gateway"),
+            subnet_mask: get_string(n, "subnetMask"),
+            primary_dns: get_string(n, "primaryDns"),
+            secondary_dns: get_string(n, "secondaryDns"),
+        },
+        wifi: WifiInfo {
+            enabled: get_bool(n, "wifi"),
+            ssid: get_string(n, "wifiSSID"),
+            ip: get_string(n, "wifiIpAddress"),
+            dhcp: get_bool(n, "wifiDHCP"),
+            static_ip_set: get_bool(n, "staticIpSet"),
+        },
+        bluetooth: BluetoothInfo {
+            visible: get_bool(n, "btVisible"),
+            connected: get_string(n, "btConnectedAddress"),
+        },
+    })
 }
 
 fn find_node<'a>(root: &'a Structured, name: &str) -> Option<&'a Structured> {

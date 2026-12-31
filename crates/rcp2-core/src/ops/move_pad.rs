@@ -80,10 +80,7 @@ impl PadMove {
     }
 
     fn poll_deactivating(&mut self, conn: &DeviceConnection) -> PadMoveStatus {
-        let elapsed = self
-            .state_entered_at
-            .map(|t| t.elapsed())
-            .unwrap_or_default();
+        let elapsed = self.state_entered_at.map_or_default(|t| t.elapsed());
         if elapsed < Duration::from_millis(500) {
             return PadMoveStatus::InProgress("waiting before remount...".into());
         }
@@ -97,10 +94,7 @@ impl PadMove {
     }
 
     fn poll_remounting(&mut self) -> PadMoveStatus {
-        let elapsed = self
-            .state_entered_at
-            .map(|t| t.elapsed())
-            .unwrap_or_default();
+        let elapsed = self.state_entered_at.map_or_default(|t| t.elapsed());
         if elapsed < Duration::from_secs(1) {
             return PadMoveStatus::InProgress("remounting pad storage...".into());
         }
@@ -163,10 +157,7 @@ impl PadMove {
     }
 
     fn poll_finalizing(&mut self) -> PadMoveStatus {
-        let elapsed = self
-            .state_entered_at
-            .map(|t| t.elapsed())
-            .unwrap_or_default();
+        let elapsed = self.state_entered_at.map_or_default(|t| t.elapsed());
         if elapsed < Duration::from_secs(1) {
             return PadMoveStatus::InProgress("reloading pad storage...".into());
         }

@@ -131,8 +131,7 @@ impl PadUpload {
         let source = std::path::Path::new(&self.source_path);
         let ext = source
             .extension()
-            .map(|e| e.to_string_lossy().to_lowercase())
-            .unwrap_or_default();
+            .map_or_default(|e| e.to_string_lossy().to_lowercase());
 
         if ext != "wav" && ext != "mp3" {
             self.message = "only WAV and MP3 files are supported".into();
@@ -170,10 +169,7 @@ impl PadUpload {
     }
 
     fn poll_deactivating(&mut self, conn: &DeviceConnection) -> PadUploadStatus {
-        let elapsed = self
-            .state_entered_at
-            .map(|t| t.elapsed())
-            .unwrap_or_default();
+        let elapsed = self.state_entered_at.map_or_default(|t| t.elapsed());
         if elapsed < Duration::from_millis(500) {
             return PadUploadStatus::InProgress("waiting before remount...".into());
         }
@@ -187,10 +183,7 @@ impl PadUpload {
     }
 
     fn poll_remounting(&mut self) -> PadUploadStatus {
-        let elapsed = self
-            .state_entered_at
-            .map(|t| t.elapsed())
-            .unwrap_or_default();
+        let elapsed = self.state_entered_at.map_or_default(|t| t.elapsed());
         if elapsed < Duration::from_secs(1) {
             return PadUploadStatus::InProgress("remounting pad storage...".into());
         }
@@ -245,10 +238,7 @@ impl PadUpload {
     }
 
     fn poll_finalizing(&mut self) -> PadUploadStatus {
-        let elapsed = self
-            .state_entered_at
-            .map(|t| t.elapsed())
-            .unwrap_or_default();
+        let elapsed = self.state_entered_at.map_or_default(|t| t.elapsed());
         if elapsed < Duration::from_secs(1) {
             return PadUploadStatus::InProgress("reloading pad storage...".into());
         }

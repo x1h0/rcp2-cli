@@ -193,8 +193,7 @@ pub(super) fn render_transfer_save_prompt(frame: &mut Frame, area: Rect, app: &A
         .save_prompt
         .as_ref()
         .and_then(|p| p.source.file_name())
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|n| n.to_string_lossy().into_owned());
 
     let layout = Layout::default()
         .direction(Direction::Vertical)
@@ -234,8 +233,7 @@ pub(super) fn render_pad_download_overlay(
         PadDownloadState::Prompting => {
             let filename = std::path::Path::new(&dl.device_path)
                 .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
+                .map_or_default(|n| n.to_string_lossy().into_owned());
 
             (
                 format!(" Download: {filename} "),

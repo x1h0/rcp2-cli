@@ -309,8 +309,7 @@ pub fn validate_audio_file(path: &str) -> Result<String, String> {
     }
     let ext = p
         .extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
+        .map_or_default(|e| e.to_string_lossy().to_lowercase());
     if ext != "wav" && ext != "mp3" {
         return Err("only WAV and MP3 files are supported".into());
     }

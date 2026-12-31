@@ -27,7 +27,7 @@ mod tests {
         write_c_string(&mut buf, "hello");
         let (remaining, parsed) = parse_c_string(&buf).unwrap();
         assert_eq!(parsed, "hello");
-        assert!(remaining.is_empty());
+        assert_eq!(remaining, b"");
     }
 
     #[test]
@@ -37,7 +37,7 @@ mod tests {
         assert_eq!(buf, vec![0x00]);
         let (remaining, parsed) = parse_c_string(&buf).unwrap();
         assert_eq!(parsed, "");
-        assert!(remaining.is_empty());
+        assert_eq!(remaining, b"");
     }
 
     #[test]

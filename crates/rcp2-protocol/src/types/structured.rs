@@ -203,10 +203,10 @@ mod tests {
     fn parse_simple_object() {
         let data = build_object("myObj", &[("enabled", Value::Bool(true))]);
         let (remaining, result) = Structured::parse(&data).unwrap();
-        assert!(remaining.is_empty());
+        assert_eq!(remaining, b"");
         assert_eq!(result.name, "myObj");
         assert_eq!(result.properties.get("enabled"), Some(&Value::Bool(true)));
-        assert!(result.children.is_empty());
+        assert_eq!(result.children, Vec::<Structured>::new());
     }
 
     #[test]
@@ -231,10 +231,10 @@ mod tests {
     fn parse_empty_collection() {
         let data = build_collection("empty", vec![]);
         let (remaining, result) = Structured::parse(&data).unwrap();
-        assert!(remaining.is_empty());
+        assert_eq!(remaining, b"");
         assert_eq!(result.name, "empty");
         assert!(result.properties.is_empty());
-        assert!(result.children.is_empty());
+        assert_eq!(result.children, Vec::<Structured>::new());
     }
 
     #[test]
@@ -244,7 +244,7 @@ mod tests {
         let data = build_collection("parent", vec![child1, child2]);
 
         let (remaining, result) = Structured::parse(&data).unwrap();
-        assert!(remaining.is_empty());
+        assert_eq!(remaining, b"");
         assert_eq!(result.name, "parent");
         assert_eq!(result.children.len(), 2);
         assert_eq!(result.children[0].name, "a");

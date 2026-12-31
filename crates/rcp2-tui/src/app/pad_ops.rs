@@ -248,8 +248,7 @@ impl App {
         let path_str = path.to_string_lossy().into_owned();
         let filename = path
             .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_default(|n| n.to_string_lossy().into_owned());
 
         let pad = self.selected_pad_info().cloned();
 
@@ -319,7 +318,7 @@ impl App {
                     let duration =
                         rcp2_core::ops::audio::audio_duration_secs(std::path::Path::new(&path_str));
 
-                    let pad_name = pad.as_ref().map(|p| p.name.clone()).unwrap_or_default();
+                    let pad_name = pad.as_ref().map_or_default(|p| p.name.clone());
                     let replace_form =
                         DetailForm::replace_sound(&pad_name, &filename, path_str.clone(), duration);
                     self.detail_form = Some(replace_form);
@@ -349,10 +348,7 @@ impl App {
             return;
         }
 
-        let pad_name = self
-            .selected_pad_info()
-            .map(|p| p.name.clone())
-            .unwrap_or_default();
+        let pad_name = self.selected_pad_info().map_or_default(|p| p.name.clone());
 
         let duration = form.audio_duration;
         let env_start = form
@@ -480,8 +476,7 @@ impl App {
             .fields
             .iter()
             .find(|f| f.property.as_deref() == Some("padName"))
-            .map(|f| f.value_display.clone())
-            .unwrap_or_default();
+            .map_or_default(|f| f.value_display.clone());
 
         let pad_name = if form_name.is_empty() {
             std::path::Path::new(&sound_file).file_stem().map_or_else(

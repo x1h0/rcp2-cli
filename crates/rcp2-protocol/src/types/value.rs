@@ -251,7 +251,7 @@ mod tests {
     fn parse_unknown_type() {
         let data = [0x01, 0x03, 0xFF, 0xAA, 0xBB];
         let (remaining, parsed) = Value::parse(&data).unwrap();
-        assert!(remaining.is_empty());
+        assert_eq!(remaining, b"");
         assert_eq!(parsed, Value::Unknown(vec![0xAA, 0xBB]));
     }
 

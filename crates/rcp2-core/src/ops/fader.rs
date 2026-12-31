@@ -75,6 +75,6 @@ mod tests {
     #[test]
     fn channel_indices_empty_when_none() {
         let root = node("ROOT");
-        assert!(channel_indices(&root).is_empty());
+        assert_eq!(channel_indices(&root), [] as [usize; 0]);
     }
 }

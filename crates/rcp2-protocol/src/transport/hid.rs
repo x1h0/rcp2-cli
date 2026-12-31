@@ -237,10 +237,7 @@ impl std::fmt::Display for DeviceInfo {
             "{name} [{port_label}] (VID={:04x} PID={:04x}{})",
             self.vendor_id,
             self.product_id,
-            self.serial
-                .as_ref()
-                .map(|s| format!(" S/N={s}"))
-                .unwrap_or_default()
+            self.serial.as_ref().map_or_default(|s| format!(" S/N={s}"))
         )
     }
 }
