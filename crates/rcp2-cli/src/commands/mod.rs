@@ -11,6 +11,7 @@ mod record_cmd;
 mod send_cmd;
 #[cfg(debug_assertions)]
 mod set_property_cmd;
+mod setup_cmd;
 mod transfer_cmd;
 
 use rcp2_core::DeviceViewModel;
@@ -40,6 +41,7 @@ pub use record_cmd::{RecordAction, record};
 pub use send_cmd::send;
 #[cfg(debug_assertions)]
 pub use set_property_cmd::set_property;
+pub use setup_cmd::{SetupAction, setup};
 pub use transfer_cmd::{TransferAction, transfer};
 
 pub fn run_with_disclaimer(

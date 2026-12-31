@@ -1,18 +1,16 @@
 # RODECaster Pro II
-# No Multitrack
+# USB 1 output: off, USB 1 input: standard
 KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0037", TAG+="uaccess"
-# Multitrack Output & Input
-KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0072", TAG+="uaccess"
-# Multitrack Output Only
+# USB 1 output: off, USB 1 input: expanded
 KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0078", TAG+="uaccess"
-# Multitrack Input Only
-KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0030", TAG+="uaccess"
-
-# RODECaster Pro II (firmware 1.7.3)
-# Multitrack dynamic Output & Input
-KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0094", TAG+="uaccess"
-# Multitrack dynamic Output Only
+# USB 1 output: pre-/post-fader, USB 1 input: standard
 KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0092", TAG+="uaccess"
+# USB 1 output: pre-/post-fader, USB 1 input: expanded
+KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0094", TAG+="uaccess"
+# Main interface or firmware update (unverified)
+KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0030", TAG+="uaccess"
+# Multitrack (unverified)
+KERNEL=="hidraw*", ATTRS{idVendor}=="19f7", ATTRS{idProduct}=="0072", TAG+="uaccess"
 
 # RODECaster Duo
 # No Multitrack

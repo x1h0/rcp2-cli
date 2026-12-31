@@ -64,10 +64,10 @@ cargo install --path crates/rcp2-cli
 
 ## udev Rules
 
-Copy the udev rules to allow non-root access to the device:
+Install the udev rules to allow non-root access to the device:
 
 ```sh
-sudo cp udev/50-rodecaster.rules /etc/udev/rules.d/
+rcp2-cli setup udev | sudo tee /etc/udev/rules.d/50-rodecaster.rules >/dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger
 ```
@@ -105,6 +105,8 @@ Commands:
 - `rcp2-cli fader listen <N> [on|off|toggle]` - toggle the Listen button for a fader
 - `rcp2-cli pad trigger <BANK> <PAD> [--hold <MS>] [--no-restore]` - trigger a soundpad (0-based bank/pad; restores the previous bank unless `--no-restore`)
 - `rcp2-cli pad bank [BANK] [--json]` - switch the device to a pad bank and leave it selected (0-based); omit BANK to print the current bank
+- `rcp2-cli setup udev` - print the udev rules for non-root access
+- `rcp2-cli setup quirk` - print the kernel parameter that prevents the device freeze
 
 Global flags: `-v`/`-vv` for verbosity and `--dry-run` (log writes instead of sending them).
 
@@ -118,12 +120,13 @@ reading the device once the last program closes its handle. The device then bloc
 its next update and freezes until you replug the cable. The kernel's
 `HID_QUIRK_ALWAYS_POLL` quirk keeps the device drained at all times and avoids this.
 
-Add it to your kernel command line and reboot, with your product ID (from `lsusb -d 19f7:`)
-in place of `0x0037`:
+Generate the parameter for your device (select every USB mode you use):
 
+```sh
+rcp2-cli setup quirk
 ```
-usbhid.quirks=0x19f7:0x0037:0x00000400
-```
+
+Add it to your kernel command line, replacing any existing `usbhid.quirks=`, and reboot.
 
 With GRUB, append it to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, then run
 `sudo grub-mkconfig -o /boot/grub/grub.cfg`.

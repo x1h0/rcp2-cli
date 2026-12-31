@@ -110,6 +110,11 @@ enum Commands {
     CleanPads,
     /// Launch interactive TUI
     Tui,
+    /// One-time system setup: udev rules and the freeze-preventing kernel quirk
+    Setup {
+        #[command(subcommand)]
+        action: commands::SetupAction,
+    },
 }
 
 fn main() {
@@ -185,6 +190,7 @@ fn main() {
         #[cfg(debug_assertions)]
         Commands::CleanPads => commands::run_with_disclaimer(&ctx, || commands::clean_pads(&ctx)),
         Commands::Tui => rcp2_tui::run(cli.dry_run, accepted),
+        Commands::Setup { ref action } => commands::setup(action),
     };
 
     if let Err(e) = result {

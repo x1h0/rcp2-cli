@@ -1,4 +1,4 @@
-use crate::transport::hid::{PRODUCT_IDS_DUO, PRODUCT_IDS_PRO_II};
+use crate::transport::hid::{PortType, known_pid};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeviceModel {
@@ -9,6 +9,7 @@ pub enum DeviceModel {
 pub struct DeviceProfile {
     pub model: DeviceModel,
     pub display_name: &'static str,
+    pub short_name: &'static str,
     pub physical_faders: usize,
     pub virtual_faders: usize,
     pub physical_pots: usize,
@@ -27,6 +28,7 @@ static DUO_PHYSICAL_ORDER: [usize; 6] = [0, 3, 1, 4, 2, 5];
 pub static PRO_II: DeviceProfile = DeviceProfile {
     model: DeviceModel::ProII,
     display_name: "R\u{00D8}DECaster Pro II",
+    short_name: "Pro II",
     physical_faders: 6,
     virtual_faders: 3,
     physical_pots: 4,
@@ -41,6 +43,7 @@ pub static PRO_II: DeviceProfile = DeviceProfile {
 pub static DUO: DeviceProfile = DeviceProfile {
     model: DeviceModel::Duo,
     display_name: "R\u{00D8}DECaster Duo",
+    short_name: "Duo",
     physical_faders: 4,
     virtual_faders: 5,
     physical_pots: 2,
@@ -63,13 +66,9 @@ impl DeviceModel {
 
     #[must_use]
     pub fn from_product_id(pid: u16) -> Option<Self> {
-        if PRODUCT_IDS_PRO_II.contains(&pid) {
-            Some(DeviceModel::ProII)
-        } else if PRODUCT_IDS_DUO.contains(&pid) {
-            Some(DeviceModel::Duo)
-        } else {
-            None
-        }
+        known_pid(pid)
+            .filter(|k| k.port == PortType::Main)
+            .map(|k| k.model)
     }
 }
 
@@ -82,18 +81,20 @@ impl std::fmt::Display for DeviceModel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::transport::hid::KNOWN_PIDS;
 
     #[test]
-    fn pro_ii_from_known_pids() {
-        for &pid in PRODUCT_IDS_PRO_II {
-            assert_eq!(DeviceModel::from_product_id(pid), Some(DeviceModel::ProII));
+    fn model_from_known_pids() {
+        for k in KNOWN_PIDS {
+            let expected = (k.port == PortType::Main).then_some(k.model);
+            assert_eq!(DeviceModel::from_product_id(k.pid), expected);
         }
     }
 
     #[test]
-    fn duo_from_known_pids() {
-        for &pid in PRODUCT_IDS_DUO {
-            assert_eq!(DeviceModel::from_product_id(pid), Some(DeviceModel::Duo));
+    fn known_pids_are_unique() {
+        for (i, k) in KNOWN_PIDS.iter().enumerate() {
+            assert!(KNOWN_PIDS[i + 1..].iter().all(|o| o.pid != k.pid));
         }
     }
 

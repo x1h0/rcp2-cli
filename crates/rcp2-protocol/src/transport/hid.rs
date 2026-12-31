@@ -1,5 +1,7 @@
 use crate::device::model::DeviceModel;
+use crate::device::model::DeviceModel::{Duo, ProII};
 use crate::transport::Transport;
+use PortType::{Main, Secondary};
 use hidapi::{HidApi, HidDevice};
 use log::{debug, trace};
 
@@ -8,26 +10,66 @@ const REPORT_SIZE: usize = 256;
 
 pub const VENDOR_ID: u16 = 0x19f7;
 
-pub const PRODUCT_IDS_PRO_II: &[u16] = &[0x0030, 0x0037, 0x0072, 0x0078, 0x0094, 0x0092];
-pub const PRODUCT_IDS_PRO_II_SECONDARY: &[u16] = &[0x0026];
+pub struct KnownPid {
+    pub pid: u16,
+    pub model: DeviceModel,
+    pub port: PortType,
+    pub label: &'static str,
+}
 
-pub const PRODUCT_IDS_DUO: &[u16] = &[0x0050, 0x0079, 0x0093, 0x0095];
-pub const PRODUCT_IDS_DUO_SECONDARY: &[u16] = &[0x004e];
+const fn known(pid: u16, model: DeviceModel, port: PortType, label: &'static str) -> KnownPid {
+    KnownPid {
+        pid,
+        model,
+        port,
+        label,
+    }
+}
+
+pub const KNOWN_PIDS: &[KnownPid] = &[
+    known(0x0037, ProII, Main, "USB 1 out: off, in: standard"),
+    known(0x0078, ProII, Main, "USB 1 out: off, in: expanded"),
+    known(
+        0x0092,
+        ProII,
+        Main,
+        "USB 1 out: pre/post-fader, in: standard",
+    ),
+    known(
+        0x0094,
+        ProII,
+        Main,
+        "USB 1 out: pre/post-fader, in: expanded",
+    ),
+    known(0x0030, ProII, Main, "Main or firmware update (unverified)"),
+    known(0x0072, ProII, Main, "Multitrack (unverified)"),
+    known(0x0026, ProII, Secondary, "Secondary USB port"),
+    known(0x0050, Duo, Main, "No Multitrack"),
+    known(0x0093, Duo, Main, "Multitrack Output Only"),
+    known(0x0079, Duo, Main, "Multitrack Input Only"),
+    known(0x0095, Duo, Main, "Multitrack Output & Input"),
+    known(0x004e, Duo, Secondary, "Secondary USB port"),
+];
+
+#[must_use]
+pub fn known_pid(pid: u16) -> Option<&'static KnownPid> {
+    KNOWN_PIDS.iter().find(|k| k.pid == pid)
+}
 
 pub const HID_INTERFACE: i32 = 9;
 
 pub const FRAME_PAYLOAD_SIZE: usize = REPORT_SIZE - 1;
 
 fn is_known_main(pid: u16) -> bool {
-    PRODUCT_IDS_PRO_II.contains(&pid) || PRODUCT_IDS_DUO.contains(&pid)
+    known_pid(pid).is_some_and(|k| k.port == Main)
 }
 
 fn is_known_secondary(pid: u16) -> bool {
-    PRODUCT_IDS_PRO_II_SECONDARY.contains(&pid) || PRODUCT_IDS_DUO_SECONDARY.contains(&pid)
+    known_pid(pid).is_some_and(|k| k.port == Secondary)
 }
 
 fn is_known(pid: u16) -> bool {
-    is_known_main(pid) || is_known_secondary(pid)
+    known_pid(pid).is_some()
 }
 
 pub struct HidTransport {
