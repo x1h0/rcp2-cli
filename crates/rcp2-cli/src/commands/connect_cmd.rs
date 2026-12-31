@@ -24,10 +24,13 @@ pub fn connect(ctx: &Context, full: bool) -> Result<(), Box<dyn std::error::Erro
 
     let has_main = devices.iter().any(|d| d.port == PortType::Main);
     let has_secondary = devices.iter().any(|d| d.port == PortType::Secondary);
+    let updating = devices.iter().any(|d| d.port == PortType::Updating);
 
     if !has_main {
         println!();
-        if has_secondary {
+        if updating {
+            println!("device is updating its firmware. wait until the update has finished.");
+        } else if has_secondary {
             println!("device is connected via the secondary USB-C port.");
             println!("for configuration access, please connect via the main USB-C port.");
         }

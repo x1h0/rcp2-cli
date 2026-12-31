@@ -87,8 +87,10 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
         select(&mut entries)?;
     } else {
         if !entries.iter().any(|e| e.connected) {
-            let on_secondary = devices.iter().any(|d| is_secondary(d.product_id));
-            return Err(if on_secondary {
+            let port = |p| devices.iter().any(|d| port_of(d.product_id) == Some(p));
+            return Err(if port(PortType::Updating) {
+                "R\u{00D8}DECaster is updating its firmware - wait until the update has finished"
+            } else if port(PortType::Secondary) {
                 "R\u{00D8}DECaster found on the secondary USB port - connect it via the main \
                  USB-C port and run this again"
             } else {
@@ -295,8 +297,8 @@ fn rode_usb_devices(dir: &Path) -> Vec<UsbDevice> {
         .collect()
 }
 
-fn is_secondary(pid: u16) -> bool {
-    known_pid(pid).is_some_and(|k| k.port == PortType::Secondary)
+fn port_of(pid: u16) -> Option<PortType> {
+    known_pid(pid).map(|k| k.port)
 }
 
 // Like the kernel: `0x` prefixes required, a later entry for the same device wins.
@@ -375,7 +377,7 @@ fn build_entries(devices: &[UsbDevice], existing: &[Quirk]) -> Vec<Entry> {
             .iter()
             .any(|e| e.is_rode() && e.product == d.product_id);
         let rodecaster = d.product.to_ascii_lowercase().contains("rodecaster");
-        if !known && rodecaster && !is_secondary(d.product_id) {
+        if !known && rodecaster && port_of(d.product_id).is_none() {
             entries.push(entry(
                 VENDOR_ID,
                 d.product_id,
@@ -514,6 +516,12 @@ mod tests {
         }];
         let entries = build_entries(&[dev(0x0026, "RODECaster Pro II")], &existing);
         assert!(entries.iter().all(|e| !e.connected));
+    }
+
+    #[test]
+    fn updating_device_is_neither_offered_nor_connected() {
+        let entries = build_entries(&[dev(0x0030, "RODECaster Pro II")], &[]);
+        assert!(entries.iter().all(|e| e.product != 0x0030 && !e.connected));
     }
 
     #[test]

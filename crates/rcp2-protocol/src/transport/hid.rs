@@ -1,7 +1,7 @@
 use crate::device::model::DeviceModel;
 use crate::device::model::DeviceModel::{Duo, ProII};
 use crate::transport::Transport;
-use PortType::{Main, Secondary};
+use PortType::{Main, Secondary, Updating};
 use hidapi::{HidApi, HidDevice};
 use log::{debug, trace};
 
@@ -41,7 +41,7 @@ pub const KNOWN_PIDS: &[KnownPid] = &[
         Main,
         "USB 1 out: pre/post-fader, in: expanded",
     ),
-    known(0x0030, ProII, Main, "Main or firmware update (unverified)"),
+    known(0x0030, ProII, Updating, "Firmware update"),
     known(0x0072, ProII, Main, "Multitrack (unverified)"),
     known(0x0026, ProII, Secondary, "Secondary USB port"),
     known(0x0050, Duo, Main, "No Multitrack"),
@@ -66,6 +66,10 @@ fn is_known_main(pid: u16) -> bool {
 
 fn is_known_secondary(pid: u16) -> bool {
     known_pid(pid).is_some_and(|k| k.port == Secondary)
+}
+
+fn is_updating(pid: u16) -> bool {
+    known_pid(pid).is_some_and(|k| k.port == Updating)
 }
 
 fn is_known(pid: u16) -> bool {
@@ -108,20 +112,14 @@ impl HidTransport {
             .filter(|d| is_known(d.product_id()))
             .filter(|d| seen.insert(d.product_id()))
             .map(|d| {
-                let port = if is_known_main(d.product_id()) {
-                    PortType::Main
-                } else if is_known_secondary(d.product_id()) {
-                    PortType::Secondary
-                } else {
-                    PortType::Unknown
-                };
+                let known = known_pid(d.product_id());
                 DeviceInfo {
                     vendor_id: d.vendor_id(),
                     product_id: d.product_id(),
                     serial: d.serial_number().map(String::from),
                     product: d.product_string().map(String::from),
-                    port,
-                    model: DeviceModel::from_product_id(d.product_id()),
+                    port: known.map_or(PortType::Unknown, |k| k.port),
+                    model: known.map(|k| k.model),
                 }
             })
             .collect()
@@ -129,9 +127,11 @@ impl HidTransport {
 }
 
 fn open_device(hid_api: &HidApi) -> crate::Result<(HidDevice, DeviceModel)> {
-    let secondary = hid_api
-        .device_list()
-        .any(|d| d.vendor_id() == VENDOR_ID && is_known_secondary(d.product_id()));
+    let found = |f: fn(u16) -> bool| {
+        hid_api
+            .device_list()
+            .any(|d| d.vendor_id() == VENDOR_ID && f(d.product_id()))
+    };
 
     let device_info = hid_api
         .device_list()
@@ -141,7 +141,12 @@ fn open_device(hid_api: &HidApi) -> crate::Result<(HidDevice, DeviceModel)> {
                 && d.interface_number() == HID_INTERFACE
         })
         .ok_or_else(|| {
-            if secondary {
+            if found(is_updating) {
+                crate::Error::Transport(
+                    "RØDECaster is updating its firmware - wait until the update has finished"
+                        .into(),
+                )
+            } else if found(is_known_secondary) {
                 crate::Error::Transport(
                     "RØDECaster device found on secondary USB port - \
                      please connect via the main USB-C port for configuration access"
@@ -218,6 +223,7 @@ pub struct DeviceInfo {
 pub enum PortType {
     Main,
     Secondary,
+    Updating,
     Unknown,
 }
 
@@ -230,6 +236,7 @@ impl std::fmt::Display for DeviceInfo {
         let port_label = match self.port {
             PortType::Main => "main",
             PortType::Secondary => "secondary",
+            PortType::Updating => "updating",
             PortType::Unknown => "unknown",
         };
         write!(
