@@ -67,7 +67,8 @@ cargo install --path crates/rcp2-cli
 Install the udev rules to allow non-root access to the device:
 
 ```sh
-rcp2-cli setup udev | sudo tee /etc/udev/rules.d/50-rodecaster.rules >/dev/null
+rcp2-cli setup udev > 50-rodecaster.rules
+sudo install -m 644 50-rodecaster.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 sudo udevadm trigger
 ```
@@ -92,21 +93,23 @@ RCP2_ACCEPT_RISK=1 rcp2-cli tui
 rcp2-cli tui --dry-run 2> trace.log
 ```
 
-Commands:
+### Commands
 
-- `rcp2-cli connect [--full]` - show device info and firmware (serial hidden unless `--full`)
-- `rcp2-cli dump [--full]` - dump state tree as JSON (sensitive values redacted unless `--full`)
-- `rcp2-cli monitor` - stream property updates in real-time
-- `rcp2-cli record status [--json]` - show recording status
-- `rcp2-cli record interactive` - live recording control (start/pause/stop)
-- `rcp2-cli transfer interactive [--storage <emmc|sd>]` - browse storage and download files
-- `rcp2-cli fader list [--json]` - list faders with mute/listen state and level
-- `rcp2-cli fader mute <N> [on|off|toggle]` - mute a fader (0-based index)
-- `rcp2-cli fader listen <N> [on|off|toggle]` - toggle the Listen button for a fader
-- `rcp2-cli pad trigger <BANK> <PAD> [--hold <MS>] [--no-restore]` - trigger a soundpad (0-based bank/pad; restores the previous bank unless `--no-restore`)
-- `rcp2-cli pad bank [BANK] [--json]` - switch the device to a pad bank and leave it selected (0-based); omit BANK to print the current bank
-- `rcp2-cli setup udev` - print the udev rules for non-root access
-- `rcp2-cli setup quirk` - print the kernel parameter that prevents the device freeze
+| Command | Description |
+| --- | --- |
+| `rcp2-cli connect [--full]` | show device info and firmware (serial hidden unless `--full`) |
+| `rcp2-cli dump [--full]` | dump state tree as JSON (sensitive values redacted unless `--full`) |
+| `rcp2-cli monitor` | stream property updates in real-time |
+| `rcp2-cli record status [--json]` | show recording status |
+| `rcp2-cli record interactive` | live recording control (start/pause/stop) |
+| `rcp2-cli transfer interactive [--storage <emmc\|sd>]` | browse storage and download files |
+| `rcp2-cli fader list [--json]` | list faders with mute/listen state and level |
+| `rcp2-cli fader mute <N> [on\|off\|toggle]` | mute a fader (0-based index) |
+| `rcp2-cli fader listen <N> [on\|off\|toggle]` | toggle the Listen button for a fader |
+| `rcp2-cli pad trigger <BANK> <PAD> [--hold <MS>] [--no-restore]` | trigger a soundpad (0-based bank/pad; restores the previous bank unless `--no-restore`) |
+| `rcp2-cli pad bank [BANK] [--json]` | switch the device to a pad bank and leave it selected (0-based); omit BANK to print the current bank |
+| `rcp2-cli setup udev` | print the udev rules for non-root access |
+| `rcp2-cli setup quirk` | print the kernel parameter that prevents the device freeze |
 
 Global flags: `-v`/`-vv` for verbosity and `--dry-run` (log writes instead of sending them).
 
